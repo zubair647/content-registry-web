@@ -72,7 +72,7 @@ export default function AppClient({ initial }: { initial: Bootstrap }) {
   const [types, setTypes] = useState<string[]>(initial.types || []);
   const [records, setRecords] = useState<Rec[]>(initial.records || []);
   const [semesters, setSemesters] = useState<string[]>(initial.semesters || []);
-  const [screen, setScreen] = useState<Screen>("capture");
+  const [screen, setScreen] = useState<Screen>("search");
 
   function handleExpired() {
     router.replace("/login");
@@ -91,8 +91,8 @@ export default function AppClient({ initial }: { initial: Bootstrap }) {
   }
 
   const navItems: { key: Screen; label: string; icon: React.ReactNode }[] = [
-    { key: "capture", label: "Capture", icon: <IconPlus /> },
     { key: "search", label: "Search", icon: <IconSearch /> },
+    { key: "capture", label: "Capture", icon: <IconPlus /> },
     { key: "tags", label: "Tags", icon: <IconTag /> },
   ];
   if (user.role === "admin")
@@ -222,10 +222,16 @@ export default function AppClient({ initial }: { initial: Bootstrap }) {
             </button>
           </div>
         </div>
-        {/* top nav (shown < 900px) */}
+        {/* top nav — the only navigation, always in the top bar */}
         <nav
-          className="om-topnav"
-          style={{ maxWidth: 1120, margin: "0 auto", padding: "0 12px", gap: 2 }}
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            maxWidth: 1120,
+            margin: "0 auto",
+            padding: "0 12px",
+            gap: 2,
+          }}
         >
           {navItems.map((n) => (
             <button
@@ -254,41 +260,6 @@ export default function AppClient({ initial }: { initial: Bootstrap }) {
           alignItems: "flex-start",
         }}
       >
-        {/* sidebar (shown >= 900px) */}
-        <aside
-          className="om-sidebar"
-          style={{
-            position: "sticky",
-            top: 70,
-            flexDirection: "column",
-            gap: 3,
-            width: 222,
-            flexShrink: 0,
-            padding: "26px 14px",
-          }}
-        >
-          {navItems.map((n) => (
-            <button
-              key={n.key}
-              className={"navitem" + (screen === n.key ? " active" : "")}
-              onClick={() => go(n.key)}
-            >
-              <span
-                style={{
-                  position: "relative",
-                  zIndex: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                }}
-              >
-                {n.icon}
-                {n.label}
-              </span>
-            </button>
-          ))}
-        </aside>
-
         <main
           style={{ flex: 1, minWidth: 0, padding: "clamp(20px,4vw,40px) 20px 80px" }}
         >
