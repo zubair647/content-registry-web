@@ -10,6 +10,7 @@ export default function LoginPage() {
   const pwdRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const [showPwd, setShowPwd] = useState(false);
 
   async function doLogin() {
     const id = (idRef.current?.value || "").trim();
@@ -96,16 +97,71 @@ export default function LoginPage() {
           </div>
           <div>
             <label className="lbl">Password</label>
-            <input
-              ref={pwdRef}
-              className="inp"
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") doLogin();
-              }}
-            />
+            <div style={{ position: "relative" }}>
+              <input
+                ref={pwdRef}
+                className="inp"
+                type={showPwd ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                style={{ paddingRight: 44 }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") doLogin();
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((s) => !s)}
+                aria-label={showPwd ? "Hide password" : "Show password"}
+                title={showPwd ? "Hide password" : "Show password"}
+                style={{
+                  position: "absolute",
+                  right: 6,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  appearance: "none",
+                  border: "none",
+                  background: "none",
+                  cursor: "pointer",
+                  padding: 8,
+                  display: "flex",
+                  alignItems: "center",
+                  color: "var(--faint)",
+                  lineHeight: 0,
+                }}
+              >
+                {showPwd ? (
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                    <path d="M6.61 6.61A18.5 18.5 0 0 0 2 12s3 8 10 8a9.12 9.12 0 0 0 5.39-1.61" />
+                    <path d="M2 2l20 20" />
+                  </svg>
+                ) : (
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M2 12s3-8 10-8 10 8 10 8-3 8-10 8-10-8-10-8Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
           {error ? <p className="err">{error}</p> : null}
           <button
