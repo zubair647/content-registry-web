@@ -6,6 +6,7 @@ import {
   logoutAction,
   addRecordAction,
   addSemesterAction,
+  addTypeAction,
   renameSemesterAction,
   semesterUsageAction,
   deleteSemesterAction,
@@ -67,8 +68,8 @@ function isExpired(r: unknown): r is { sessionExpired: true } {
 export default function AppClient({ initial }: { initial: Bootstrap }) {
   const router = useRouter();
   const user = initial.user!;
-  const types = initial.types || [];
 
+  const [types, setTypes] = useState<string[]>(initial.types || []);
   const [records, setRecords] = useState<Rec[]>(initial.records || []);
   const [semesters, setSemesters] = useState<string[]>(initial.semesters || []);
   const [screen, setScreen] = useState<Screen>("capture");
@@ -295,6 +296,7 @@ export default function AppClient({ initial }: { initial: Bootstrap }) {
             <CaptureScreen
               types={types}
               semesters={semesters}
+              setTypes={setTypes}
               setSemesters={setSemesters}
               setRecords={setRecords}
               onExpired={handleExpired}
@@ -347,18 +349,22 @@ const EMPTY_FORM: FormState = {
 function CaptureScreen({
   types,
   semesters,
+  setTypes,
   setSemesters,
   setRecords,
   onExpired,
 }: {
   types: string[];
   semesters: string[];
+  setTypes: (t: string[]) => void;
   setSemesters: (s: string[]) => void;
   setRecords: React.Dispatch<React.SetStateAction<Rec[]>>;
   onExpired: () => void;
 }) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [cErr, setCErr] = useState<Record<string, boolean | string>>({});
+  const [addingType, setAddingType] = useState(false);
+  const [newType, setNewType] = useState("");
   const [addingSem, setAddingSem] = useState(false);
   const [newSem, setNewSem] = useState("");
   const [saving, setSaving] = useState(false);
@@ -383,6 +389,22 @@ function CaptureScreen({
       }
     }
     return e;
+  }
+
+  async function confirmAddType() {
+    const v = newType.trim();
+    if (!v) return;
+    const res = await addTypeAction(v);
+    if (isExpired(res)) return onExpired();
+    if (!res.ok) {
+      alert(res.error);
+      return;
+    }
+    setTypes(res.types || []);
+    setForm((f) => ({ ...f, type: v }));
+    setAddingType(false);
+    setNewType("");
+    setCErr((e) => ({ ...e, type: 0 as unknown as boolean }));
   }
 
   async function confirmAddSem() {
@@ -499,6 +521,92 @@ function CaptureScreen({
           </select>
           {cErr.type ? <p className="err">Please choose a type.</p> : null}
         </div>
+
+        {addingType ? (
+          <div
+            style={{
+              display: "flex",
+              gap: 8,
+              alignItems: "center",
+              background: "var(--tint)",
+              border: "1px solid #F6DCB6",
+              borderRadius: 10,
+              padding: 8,
+              marginTop: -8,
+            }}
+          >
+            <input
+              className="inp"
+              style={{ flex: 1, padding: "9px 11px", borderRadius: 8, fontSize: 14 }}
+              placeholder="e.g. Podcast, Blog, Case Study"
+              value={newType}
+              autoFocus
+              onChange={(e) => setNewType(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  confirmAddType();
+                }
+              }}
+            />
+            <button
+              onClick={confirmAddType}
+              style={{
+                appearance: "none",
+                border: "none",
+                background: "var(--orange)",
+                color: "#fff",
+                fontWeight: 700,
+                fontSize: 13,
+                padding: "10px 14px",
+                borderRadius: 8,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Add
+            </button>
+            <button
+              onClick={() => {
+                setAddingType(false);
+                setNewType("");
+              }}
+              style={{
+                appearance: "none",
+                border: "none",
+                background: "none",
+                color: "var(--muted)",
+                fontWeight: 600,
+                fontSize: 13,
+                padding: 10,
+                cursor: "pointer",
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setAddingType(true)}
+            style={{
+              alignSelf: "flex-start",
+              marginTop: -8,
+              appearance: "none",
+              border: "none",
+              background: "none",
+              color: "var(--orange-text)",
+              fontWeight: 600,
+              fontSize: 13,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+            }}
+          >
+            <IconPlus />
+            Add new type
+          </button>
+        )}
 
         <div>
           <label className="lbl">

@@ -9,6 +9,8 @@ import {
   userFromToken,
   listRecords,
   listSemesters,
+  listTypes,
+  addType,
   geminiOn,
   addRecord,
   addSemester,
@@ -78,7 +80,7 @@ export async function bootstrapAction(): Promise<Bootstrap> {
     user: publicUser(u),
     records: await listRecords(),
     semesters: await listSemesters(),
-    types: ["Webinar", "Industrial Session", "Document", "Sheet"],
+    types: await listTypes(),
     geminiOn: geminiOn(),
   };
 }
@@ -114,6 +116,18 @@ export async function addSemesterAction(
     throw e;
   }
   return addSemester(name);
+}
+
+export async function addTypeAction(
+  name: string,
+): Promise<{ ok: boolean; error?: string; types?: string[] } | Expired> {
+  try {
+    await requireUser();
+  } catch (e) {
+    if (e instanceof SessionExpiredError) return expired();
+    throw e;
+  }
+  return addType(name);
 }
 
 export async function renameSemesterAction(

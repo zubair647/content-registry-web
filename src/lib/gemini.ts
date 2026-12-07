@@ -1,5 +1,4 @@
 import "server-only";
-import { TYPES } from "./types";
 import type { ParsedFilters } from "./types";
 
 /**
@@ -13,6 +12,7 @@ import type { ParsedFilters } from "./types";
 export async function parseWithGemini(
   query: string,
   semesters: string[],
+  types: string[],
 ): Promise<ParsedFilters | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key || !query.trim()) return null;
@@ -21,7 +21,7 @@ export async function parseWithGemini(
     "You translate a search query about an internal content registry into structured filters. " +
     "Respond ONLY with JSON. Do not invent records.\n" +
     "Valid types: " +
-    JSON.stringify(TYPES) +
+    JSON.stringify(types) +
     "\n" +
     "Valid semesters: " +
     JSON.stringify(semesters) +
@@ -71,7 +71,7 @@ export async function parseWithGemini(
       keywords: [],
       chips: [],
     };
-    if (g.type && TYPES.indexOf(g.type) !== -1) {
+    if (g.type && types.indexOf(g.type) !== -1) {
       f.type = g.type;
       f.chips.push(f.type);
     }

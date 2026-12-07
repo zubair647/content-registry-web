@@ -7,6 +7,7 @@ import {
   appendRow,
   setCell,
   deleteRows,
+  ensureTab,
   type RowObject,
 } from "./sheets";
 import {
@@ -16,10 +17,37 @@ import {
   SESSION_DAYS,
 } from "./crypto";
 import { parseWithGemini } from "./gemini";
-import { TYPES } from "./types";
 import type { Rec, PublicUser, AdminUser, ParsedFilters } from "./types";
 
 const DUP_SIMILARITY = 0.5; // Jaccard threshold on description words — matches Code.gs
+
+/* ============================================================
+ * RECORD TYPES (editable list, backed by the "Types" tab)
+ * ============================================================ */
+const DEFAULT_TYPES = ["Webinar", "Industrial Session", "Document", "Sheet"];
+
+/** Lists record types from the "Types" tab, creating + seeding it on first use. */
+export async function listTypes(): Promise<string[]> {
+  await ensureTab(SHEETS.TYPES, ["name"]);
+  let rows = await readObjects(SHEETS.TYPES);
+  if (rows.length === 0) {
+    for (const t of DEFAULT_TYPES) await appendRow(SHEETS.TYPES, [t]);
+    rows = await readObjects(SHEETS.TYPES);
+  }
+  return rows.map((r) => String(r.name)).filter((s) => s.length > 0);
+}
+
+export async function addType(
+  name: string,
+): Promise<{ ok: boolean; error?: string; types?: string[] }> {
+  name = String(name || "").trim();
+  if (!name) return { ok: false, error: "Enter a name." };
+  const list = await listTypes();
+  if (list.some((t) => t.toLowerCase() === name.toLowerCase()))
+    return { ok: false, error: "That type already exists." };
+  await appendRow(SHEETS.TYPES, [name]);
+  return { ok: true, types: await listTypes() };
+}
 
 /* ============================================================
  * SMALL UTILITIES (port of words_ / similarity_ / formatDate_)
@@ -147,7 +175,8 @@ export async function addRecord(
 
   // Server-side validation (never trust the client alone).
   const err: Record<string, boolean | string> = {};
-  if (TYPES.indexOf(clean.type as never) === -1) err.type = true;
+  const validTypes = await listTypes();
+  if (validTypes.indexOf(clean.type) === -1) err.type = true;
   if (!clean.title) err.title = true;
   if (!clean.semester) err.semester = true;
   if (!clean.description) err.description = true;
@@ -362,7 +391,8 @@ export async function searchRecords(
   filters = filters || {};
 
   const semesters = await listSemesters();
-  let parsed = await parseWithGemini(query, semesters); // may be null
+  const types = await listTypes();
+  let parsed = await parseWithGemini(query, semesters, types); // may be null
   if (!parsed) parsed = await parseQueryLocal(query); // always works
 
   const chips = parsed.chips ? parsed.chips.slice() : [];

@@ -17,6 +17,7 @@ export const SHEETS = {
   SEMESTERS: "Semesters",
   USERS: "Users",
   SESSIONS: "Sessions",
+  TYPES: "Types",
 } as const;
 
 export const RECORD_HEADERS = [
@@ -132,6 +133,33 @@ export async function readObjects(tab: string): Promise<RowObject[]> {
     out.push(obj);
   }
   return out;
+}
+
+/**
+ * Ensures a tab exists; if missing, creates it and writes the header row.
+ * Safe and additive — never touches existing tabs. Used for the optional
+ * "Types" tab that backs the editable record-type list.
+ */
+export async function ensureTab(
+  tab: string,
+  headers: string[],
+): Promise<void> {
+  const map = await getSheetIdMap();
+  if (map[tab] != null) return;
+  const sheets = getSheetsClient();
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: spreadsheetId(),
+    requestBody: {
+      requests: [{ addSheet: { properties: { title: tab } } }],
+    },
+  });
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: spreadsheetId(),
+    range: `${tab}!A1`,
+    valueInputOption: "RAW",
+    requestBody: { values: [headers] },
+  });
+  sheetIdCache = null; // invalidate so the new tab's id is picked up next time
 }
 
 /** Port of sheet.appendRow(values) — appends one row to the end of the tab. */
