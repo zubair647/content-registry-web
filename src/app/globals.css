@@ -277,3 +277,23 @@ a:hover {
   padding: 26px;
   animation: pop 0.22s ease;
 }
+.suggestion-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 13px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  transition: background 0.12s ease;
+}
+.suggestion-row:hover {
+  background: #eff1f4;
+}

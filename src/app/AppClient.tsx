@@ -1145,10 +1145,12 @@ function SearchScreen({
     ["q4", "Oct – Dec"],
   ];
 
-  async function runSearch() {
+  async function runSearch(qOverride?: string) {
+    const q = qOverride !== undefined ? qOverride : query;
+    if (qOverride !== undefined) setQuery(qOverride);
     setSearching(true);
     setResults(null);
-    const res = await searchAction(query, {
+    const res = await searchAction(q, {
       type: fType,
       semester: fSem,
       range: fRange,
@@ -1162,6 +1164,26 @@ function SearchScreen({
   function toggle(id: string) {
     setExpanded((e) => ({ ...e, [id]: !e[id] }));
   }
+
+  // Suggestion rows (initial state) — real example queries built from live data.
+  const plural = (t: string) => (t.endsWith("s") ? t : t + "s");
+  const suggestions: {
+    label: string;
+    query: string;
+    type?: string;
+    tag?: boolean;
+  }[] = [];
+  types.slice(0, 2).forEach((t) =>
+    suggestions.push({ label: plural(t), query: t, type: t }),
+  );
+  if (semesters[0])
+    suggestions.push({
+      label: `Everything in ${semesters[0]}`,
+      query: semesters[0],
+      tag: true,
+    });
+  if (types[2])
+    suggestions.push({ label: plural(types[2]), query: types[2], type: types[2] });
 
   let body: React.ReactNode = null;
   if (searching) {
@@ -1301,154 +1323,170 @@ function SearchScreen({
   const showInterp =
     interpretation.length && results !== null && !searching;
 
+  const initial = results === null && !searching;
+
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", animation: "fadeIn .35s ease" }}>
-      <div style={{ textAlign: "center", marginBottom: 22 }}>
-        <h1
-          style={{
-            fontSize: "clamp(22px,4vw,28px)",
-            fontWeight: 800,
-            letterSpacing: "-.02em",
-          }}
-        >
-          Search the registry
-        </h1>
-        <p style={{ color: "var(--muted)", fontSize: 14.5, marginTop: 6 }}>
-          Ask in plain words — type, dates, semester, or topic.
-        </p>
-      </div>
-
-      <div
-        style={{
-          background: "#fff",
-          border: "1px solid var(--border)",
-          borderRadius: 16,
-          boxShadow: "0 2px 10px rgba(31,34,48,.06)",
-          padding: 14,
-          display: "flex",
-          flexDirection: "column",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 10 }}>
-          <IconSearchBig size={20} margin="10px 0 10px 6px" />
-          <textarea
-            rows={1}
-            placeholder="Try: industrial sessions in June–July, or SEM 26-1"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                runSearch();
-              }
-            }}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              border: "none",
-              outline: "none",
-              fontSize: 16,
-              color: "var(--text)",
-              resize: "none",
-              padding: "10px 0",
-              lineHeight: 1.5,
-              background: "none",
-            }}
-          />
-          <button
-            onClick={runSearch}
-            style={{
-              flexShrink: 0,
-              appearance: "none",
-              border: "none",
-              background: "var(--orange)",
-              color: "#fff",
-              fontWeight: 700,
-              fontSize: 14,
-              padding: "12px 20px",
-              borderRadius: 11,
-              cursor: "pointer",
-            }}
-          >
-            Search
-          </button>
-        </div>
+      {/* heading + pill search bar, with a soft on-brand glow behind */}
+      <div style={{ position: "relative", marginTop: "clamp(4px,3vw,28px)" }}>
         <div
+          aria-hidden
           style={{
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-            alignItems: "center",
-            borderTop: "1px solid var(--divider)",
-            paddingTop: 11,
+            position: "absolute",
+            left: "50%",
+            top: 24,
+            transform: "translateX(-50%)",
+            width: "min(720px,108%)",
+            height: 260,
+            background:
+              "radial-gradient(52% 58% at 50% 42%, rgba(242,142,28,.18), rgba(242,142,28,0) 72%)",
+            filter: "blur(4px)",
+            pointerEvents: "none",
+            zIndex: 0,
           }}
-        >
-          <span
+        />
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <div style={{ textAlign: "center", marginBottom: 22 }}>
+            <h1
+              style={{
+                fontSize: "clamp(26px,5vw,40px)",
+                fontWeight: 600,
+                letterSpacing: "-.025em",
+              }}
+            >
+              What are you looking for?
+            </h1>
+            <p style={{ color: "var(--muted)", fontSize: 14.5, marginTop: 8 }}>
+              Ask in plain words — type, dates, semester, or topic.
+            </p>
+          </div>
+
+          <div
             style={{
-              fontSize: 12,
-              color: "var(--faint)",
-              fontWeight: 600,
-              marginRight: 2,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              background: "#fff",
+              border: "1px solid var(--border)",
+              borderRadius: 999,
+              boxShadow: "0 10px 34px rgba(31,34,48,.12)",
+              padding: "7px 7px 7px 18px",
+              maxWidth: 640,
+              margin: "0 auto",
             }}
           >
-            Filters
-          </span>
-          <select
-            className="pill-select"
-            value={fType}
-            onChange={(e) => setFType(e.target.value)}
-          >
-            <option value="">Any type</option>
-            {types.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-          <select
-            className="pill-select"
-            value={fSem}
-            onChange={(e) => setFSem(e.target.value)}
-          >
-            <option value="">Any semester</option>
-            {semesters.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          <select
-            className="pill-select"
-            value={fRange}
-            onChange={(e) => setFRange(e.target.value)}
-          >
-            {ranges.map((r) => (
-              <option key={r[0]} value={r[0]}>
-                {r[1]}
-              </option>
-            ))}
-          </select>
-          {hasFilters ? (
-            <button
-              onClick={() => {
-                setFType("");
-                setFSem("");
-                setFRange("");
+            <IconSearchBig size={20} margin="0 4px 0 0" />
+            <textarea
+              rows={1}
+              placeholder="Try: industrial sessions in June–July, or SEM 26-1"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  runSearch();
+                }
               }}
               style={{
+                flex: 1,
+                minWidth: 0,
+                border: "none",
+                outline: "none",
+                fontSize: 16,
+                color: "var(--text)",
+                resize: "none",
+                padding: "12px 0",
+                lineHeight: 1.4,
+                background: "none",
+                maxHeight: 96,
+              }}
+            />
+            <button
+              onClick={() => runSearch()}
+              style={{
+                flexShrink: 0,
                 appearance: "none",
                 border: "none",
-                background: "none",
-                color: "var(--faint)",
-                fontSize: 12.5,
-                fontWeight: 600,
+                background: "var(--orange)",
+                color: "#fff",
+                fontWeight: 700,
+                fontSize: 14,
+                padding: "12px 22px",
+                borderRadius: 999,
                 cursor: "pointer",
               }}
             >
-              Clear
+              Search
             </button>
-          ) : null}
+          </div>
+
+          {/* filters, centered under the bar */}
+          <div
+            style={{
+              display: "flex",
+              gap: 8,
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "center",
+              marginTop: 14,
+            }}
+          >
+            <select
+              className="pill-select"
+              value={fType}
+              onChange={(e) => setFType(e.target.value)}
+            >
+              <option value="">Any type</option>
+              {types.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <select
+              className="pill-select"
+              value={fSem}
+              onChange={(e) => setFSem(e.target.value)}
+            >
+              <option value="">Any semester</option>
+              {semesters.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <select
+              className="pill-select"
+              value={fRange}
+              onChange={(e) => setFRange(e.target.value)}
+            >
+              {ranges.map((r) => (
+                <option key={r[0]} value={r[0]}>
+                  {r[1]}
+                </option>
+              ))}
+            </select>
+            {hasFilters ? (
+              <button
+                onClick={() => {
+                  setFType("");
+                  setFSem("");
+                  setFRange("");
+                }}
+                style={{
+                  appearance: "none",
+                  border: "none",
+                  background: "none",
+                  color: "var(--faint)",
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -1458,8 +1496,9 @@ function SearchScreen({
             display: "flex",
             gap: 7,
             flexWrap: "wrap",
-            marginTop: 14,
+            marginTop: 18,
             alignItems: "center",
+            justifyContent: "center",
             animation: "fadeIn .3s ease",
           }}
         >
@@ -1481,6 +1520,44 @@ function SearchScreen({
             >
               {c}
             </span>
+          ))}
+        </div>
+      ) : null}
+
+      {/* suggestion rows — only on the initial, pre-search state */}
+      {initial && suggestions.length ? (
+        <div style={{ maxWidth: 560, margin: "26px auto 0" }}>
+          {suggestions.map((s, i) => (
+            <button
+              key={i}
+              className="suggestion-row"
+              onClick={() => runSearch(s.query)}
+            >
+              <span
+                style={{
+                  width: 20,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  color: "var(--faint)",
+                }}
+              >
+                {s.tag ? (
+                  <IconTag />
+                ) : (
+                  <span
+                    style={{
+                      width: 9,
+                      height: 9,
+                      borderRadius: "50%",
+                      background: dot(s.type || ""),
+                    }}
+                  />
+                )}
+              </span>
+              {s.label}
+            </button>
           ))}
         </div>
       ) : null}
