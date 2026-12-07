@@ -278,6 +278,7 @@ export default function AppClient({ initial }: { initial: Bootstrap }) {
               types={types}
               semesters={semesters}
               records={records}
+              geminiOn={!!initial.geminiOn}
               onExpired={handleExpired}
             />
           )}
@@ -1091,11 +1092,13 @@ function SearchScreen({
   types,
   semesters,
   records,
+  geminiOn,
   onExpired,
 }: {
   types: string[];
   semesters: string[];
   records: Rec[];
+  geminiOn: boolean;
   onExpired: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -1330,6 +1333,36 @@ function SearchScreen({
             <p style={{ color: "var(--muted)", fontSize: 14.5, marginTop: 8 }}>
               Ask in plain words — type, dates, semester, or topic.
             </p>
+            {geminiOn ? (
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  marginTop: 12,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "var(--orange-text)",
+                  background: "var(--chip-bg)",
+                  border: "1px solid #F6DCB6",
+                  padding: "5px 12px",
+                  borderRadius: 999,
+                }}
+                title="Queries are interpreted by Gemini (with a keyword fallback)."
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden
+                >
+                  <path d="M12 2l1.9 5.1L19 9l-5.1 1.9L12 16l-1.9-5.1L5 9l5.1-1.9L12 2Z" />
+                  <path d="M19 14l.9 2.4L22 17l-2.1.6L19 20l-.9-2.4L16 17l2.1-.6L19 14Z" />
+                </svg>
+                AI-powered search on
+              </div>
+            ) : null}
           </div>
 
           <div
